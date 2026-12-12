@@ -1,0 +1,7 @@
+data/Poldrack_fMRI_studies
+data/PES_Kirby_preprocessed_4D
+data/brainlm/
+data/cache/
+results/*.npy
+__pycache__/
+*.pyc
