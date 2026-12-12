@@ -1,0 +1,26 @@
+measure,heldout_r
+"Global efficiency, CC200",0.22097693560071321
+Haemodynamic time to peak,0.1977800442641665
+"Clustering coefficient, CC200",0.1448822166420219
+"Global efficiency, Power 272",0.14210615189544906
+System segregation,0.14042468824667254
+"Mean connectivity, CC200",0.13782925219741976
+Modularity (Power networks),0.1287037776962133
+Within-network connectivity: Visual,0.08939621360935424
+Within-network connectivity: Default mode,0.07968385213319089
+fALFF,0.07411157137261237
+"Clustering coefficient, Power 272",0.07030300689904197
+Within-network connectivity: Ventral attention,0.06041131857914839
+Within-network connectivity: Dorsal attention,0.05867027272470435
+Haemodynamic response height,0.04386011743967453
+Within-network connectivity: Sensory/somatomotor Hand,0.03680065623453174
+Directed connectivity,0.0033064856044765245
+Within-network connectivity: Sensory/somatomotor Mouth,0.002944335260633385
+Within-network connectivity: Subcortical,-0.007255617836129173
+Within-network connectivity: Fronto-parietal Task Control,-0.02760934932092993
+"Mean connectivity, Power 272",-0.06410234586088968
+ALFF,-0.0764753357939732
+Haemodynamic response width,-0.07703491799129819
+Within-network connectivity: Salience,-0.09266822977784593
+Within-network connectivity: Cingulo-opercular Task Control,-0.16930354858181773
+Within-network connectivity: Auditory,-0.20030800611480346
