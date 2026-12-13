@@ -355,3 +355,110 @@ for a in ['CC200','Power 272']:
     R=T[(T.atlas==a)&(T.measure=='regional clustering')]; s=R[R.p_shift<0.05]
     print(a,'regions p_shift<0.05:',len(s),'of',len(R),'; networks of those:',s.network.value_counts().to_dict(),'; peaks:',s.peak.tolist())
 print(pd.read_csv('seasonal_within_network_windows_cc200.csv',index_col=0).round(4).to_string())
+
+# %% [Python] Check the Power 272 label volume against its MNI coordinates
+import numpy as np, nibabel as nib, scipy.io as sio
+AI='/mnt/user-data/uploads/Ranga/Other_projects/Poldrack_fMRI_studies/Kirby_data/_FINAL/ROI time series data/Atlases info/pp272_atlas/'
+NI=sio.loadmat(AI+'pp272_mni_mat_netID.mat'); xyz=NI['pp272_mni'].astype(float)
+img=nib.load(AI+'pp272_all_ROIs_combined_2mm.nii.gz'); L=np.asarray(img.dataobj).astype(int); u=np.unique(L); u=u[u>0]
+print('shape',L.shape,'labels',len(u),u.min(),u.max()); print(np.round(img.affine,2))
+cen=np.array([nib.affines.apply_affine(img.affine,np.argwhere(L==v)).mean(0) for v in u])
+d=np.linalg.norm(cen-xyz[u-1],axis=1); print('label k vs coordinate row k: median %.2f mm, max %.2f, over 10 mm: %d'%(np.median(d),d.max(),(d>10).sum()))
+dd=np.linalg.norm(xyz[:,None]-cen[None],axis=2); print('nearest-label = own label: %d/272'%((u[dd.argmin(1)]==np.arange(1,273)).sum()))
+
+# %% [Python] Supplementary Figure S1: the Power 272 version of Figure 2
+import glob as _glob, os, pathlib
+_plugins = os.environ.get("CS_PLUGINS") or (os.environ["CS_WORKDIR"].rpartition("/claude-science-work/")[0] if os.environ.get("CS_WORKDIR") else os.environ.get("HOME", "")) + "/.claude/plugins/synced/*"
+try:
+    _helper_files = [f for g in ("", "~g*") for f in _glob.glob(_plugins + "/claude-science" + g + "/skills/sci-core-figure-style/kernel.py") if os.path.isfile(f) and os.access(f, os.R_OK) and (_plugins == os.environ.get("CS_PLUGINS") or os.name == "posix" and all(not s.st_mode & (0o22 if s.st_gid else 2) and s.st_uid in (0, os.getuid()) for s in map(os.stat, [f, *list(pathlib.Path(f).parents)[:8]])))]
+    exec(pathlib.Path(max(_helper_files, key=os.path.getctime) if len({f.rpartition("/claude-science")[0] for f in _helper_files}) == 1 else "/helpers-not-found").read_text(encoding="utf-8"))
+except OSError:
+    print("figure helpers not loaded")
+    apply_figure_style = lambda **k: None
+    set_frame = panel_letter = goodness_arrow = lambda *a, **k: None
+    panel_crops = lambda *a, **k: {}
+    render_check = lambda *a, **k: dict.fromkeys(("overlaps", "outside", "cut", "small", "on_data"), ())
+import numpy as np, pandas as pd, nibabel as nib, matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+import yabplot as yab
+C=os.environ['CS_WORKDIR']+'/.cache/'
+Z=np.load(C+'seasonal_network_windows.npz'); CCN=Z['CCNp']; BLK=Z['BLKp']; net=Z['net_pp']; doy=Z['doy']; N=Z['N']; S=Z['S']; n=len(doy)
+TT=pd.read_csv('seasonal_network_tests.csv'); Tw=TT[(TT.atlas=='Power 272')&(TT.measure=='within-network connectivity')]
+AI='/mnt/user-data/uploads/Ranga/Other_projects/Poldrack_fMRI_studies/Kirby_data/_FINAL/ROI time series data/Atlases info/'
+lab_img=nib.load(AI+'pp272_atlas/pp272_all_ROIs_combined_2mm.nii.gz'); Lv=np.asarray(lab_img.dataobj).astype(int); labval=np.arange(1,273)
+nets=np.unique(net)
+short={1:'SMH',2:'SMM',3:'CO',4:'AUD',5:'DMN',6:'MEM',7:'VIS',8:'FP',9:'SAL',10:'SUB',11:'VAN',12:'DAN',14:'UNC'}
+names=pd.read_excel(AI+'pp272_atlas/pp272_networkIDs.xlsx',header=None); netname=dict(zip(names[0].astype(int),names[3]))
+# ---- four +-45-day windows of nuisance-adjusted values minus the annual mean (as for Figure 2) ----
+def adjust(Y):
+    X=np.column_stack([N,S]); b=np.linalg.lstsq(X,Y,rcond=None)[0]; return Y-N[:,1:]@b[1:N.shape[1]]
+centres={'6 Feb':37,'8 May':128,'7 Aug':219,'7 Nov':311}
+def windows(Y):
+    A=adjust(Y); out={}; cnt={}
+    for lab,c in centres.items():
+        w=np.abs(((doy-c+182)%365)-182)<=45; out[lab]=A[w].mean(0)-A.mean(0); cnt[lab]=int(w.sum())
+    return out,cnt
+WC,cnt=windows(CCN); WB,_=windows(BLK.reshape(n,-1)); WB={k:v.reshape(len(nets),len(nets)) for k,v in WB.items()}
+pd.DataFrame({k:np.diag(v) for k,v in WB.items()},index=[netname[x] for x in nets]).to_csv('seasonal_within_network_windows_power272.csv')
+pd.DataFrame({'region':labval,'network':[netname[x] for x in net],**{k:v for k,v in WC.items()}}).to_csv('seasonal_regional_clustering_windows_power272.csv',index=False)
+# ---- surface maps ----
+Lp,Rp=yab.data.get_surface_paths('midthickness','bmesh')
+def crop(img):
+    m=(img[...,:3]<250).any(2); r=np.where(m.any(1))[0]; c=np.where(m.any(0))[0]; return img[r[0]:r[-1]+1,c[0]:c[-1]+1]
+def surf_img(region_vals,vmax,cmap):
+    vol=np.full(Lv.shape,np.nan)
+    for v,x in zip(labval,region_vals): vol[Lv==v]=x
+    f=C+'tmp_vals_pp.nii.gz'; nib.save(nib.Nifti1Image(vol.astype(np.float32),lab_img.affine),f)
+    lh,rh=yab.project_vol2surf(f,bmesh='midthickness',interpolation='nearest')
+    lm,rm=yab.load_vertexwise_mesh(Lp,Rp,lh,rh)
+    pl=yab.plot_vertexwise(lm,rm,views=['left_lateral','right_lateral','left_medial','right_medial'],layout=(2,2),cmap=cmap,vminmax=[-vmax,vmax],
+                           nan_color=(0.85,0.85,0.85),style='matte',display_type='object',figsize=(4,2.6))
+    for name in list(pl.scalar_bars.keys()): pl.remove_scalar_bar(name)
+    img=pl.screenshot(return_img=True,transparent_background=False,window_size=[1600,1040]); pl.close(); return crop(img)
+vc=float(np.round(np.percentile(np.abs(np.concatenate(list(WC.values()))),97),3)); vw=0.03
+print('colour limits: clustering +-%.3f, connectivity +-%.3f; sessions per window %s'%(vc,vw,cnt))
+print('max |within-network change| %.4f (colour limit 0.03)'%max(np.abs(np.diag(v)).max() for v in WB.values()))
+imgsC={k:surf_img(v,vc,'RdBu_r') for k,v in WC.items()}
+imgsW={k:surf_img(np.array([np.diag(WB[k])[list(nets).index(x)] for x in net]),vw,'RdBu_r') for k in WB}
+# ---- figure ----
+apply_figure_style(sizes=(9,8,7))
+fig=plt.figure(figsize=(7.2,8.2))
+gs=fig.add_gridspec(4,3,width_ratios=[1.3,1.3,1.0],wspace=0.10,hspace=0.12,left=0.10,right=0.95,top=0.955,bottom=0.10)
+cmap=plt.get_cmap('RdBu_r'); sig=set(Tw.loc[Tw.p_shift<0.05,'network'])
+rowlab={'6 Feb':'6 Feb','8 May':'8 May\n(GE trough)','7 Aug':'7 Aug','7 Nov':'7 Nov\n(GE peak)'}
+for r,k in enumerate(centres):
+    a1=fig.add_subplot(gs[r,0]); a1.imshow(imgsC[k]); a1.axis('off')
+    a2=fig.add_subplot(gs[r,1]); a2.imshow(imgsW[k]); a2.axis('off')
+    a3=fig.add_subplot(gs[r,2]); a3.imshow(WB[k],cmap=cmap,vmin=-vw,vmax=vw)
+    a3.set_xticks(range(len(nets))); a3.set_yticks(range(len(nets)))
+    a3.set_yticklabels([short[x] for x in nets]); a3.set_xticklabels([short[x] for x in nets] if r==3 else [],rotation=90)
+    a3.tick_params(length=0,pad=1)
+    for i,x in enumerate(nets):
+        if netname[x] in sig: a3.add_patch(plt.Rectangle((i-0.5,i-0.5),1,1,fill=False,lw=0.9,ec='k'))
+    a1.text(-0.03,0.5,f'{rowlab[k]}\nn = {cnt[k]}',transform=a1.transAxes,ha='right',va='center',fontsize=8)
+    if r==0:
+        a1.set_title('Regional clustering',loc='center'); a2.set_title('Within-network connectivity',loc='center'); a3.set_title('Network blocks',loc='center')
+        for ax,l in zip((a1,a2,a3),'abc'): panel_letter(ax,l,dx=-0.02 if ax is not a1 else -0.30,dy=1.04)
+cb1=fig.add_axes([0.12,0.05,0.30,0.012]); cb=fig.colorbar(plt.cm.ScalarMappable(norm=plt.Normalize(-vc,vc),cmap=cmap),cax=cb1,orientation='horizontal')
+cb.set_label('Clustering coefficient,\nchange from annual mean',fontsize=7); cb.ax.tick_params(labelsize=7)
+cb2=fig.add_axes([0.50,0.05,0.42,0.012]); cb=fig.colorbar(plt.cm.ScalarMappable(norm=plt.Normalize(-vw,vw),cmap=cmap),cax=cb2,orientation='horizontal')
+cb.set_label('Connectivity (Fisher z),\nchange from annual mean',fontsize=7); cb.ax.tick_params(labelsize=7)
+fig.savefig('seasonal_network_figure_power272.png',dpi=300)
+# Methods:
+# 1. Kirby, 154 sessions; Power 272 ROI correlation matrices from the deconvolved time series; 13 networks from the Power 272 atlas labels.
+# 2. Regional clustering: nodal clustering coefficient of the binarised graph at 5, 10, 15, 20 % density, averaged over densities (graph() of the primary analysis).
+# 3. Within-network connectivity: mean Fisher-z correlation over pairs of regions within a network; network blocks: mean over all pairs between two networks.
+# 4. Nuisance terms of the primary Kirby model (time, time squared, mean FD, max FD, DVARS, weekday) removed; annual component kept.
+# 5. Each row: mean over sessions within +-45 days of the date, minus the mean over all sessions.
+# 6. Surface maps: region values written into the Power 272 label volume (MNI 2 mm; 10 mm spheres for cortex) and projected onto the fsLR 32k midthickness surface (nearest neighbour, yabplot); grey: no Power 272 region.
+# 7. Boxes in c: networks with an uncorrected circular-shift p < 0.05 for an annual rhythm; none survive FDR correction across the 13 networks.
+final_w,min_pt=7.2,7
+from PIL import Image
+scratch=pathlib.Path(os.environ['CS_WORKDIR'])/'.cache'
+found=render_check(fig,final_width_in=final_w,min_pt=min_pt); findings={k:v for k,v in found.items() if v}
+saved_dpi=round(Image.open('seasonal_network_figure_power272.png').info.get('dpi',(0,))[0],1) or 300
+print('layout check: %.2f in wide;'%(Image.open('seasonal_network_figure_power272.png').size[0]/saved_dpi), findings or 'nothing found', Image.open('seasonal_network_figure_power272.png').size)
+for stale in (*scratch.glob('whole.png'),*scratch.glob('crop_*.png')): stale.unlink(missing_ok=True)
+im_=Image.open('seasonal_network_figure_power272.png'); w=720; im_.resize((w,round(im_.height*w/im_.width))).save(scratch/'whole.png')
+for letter,box in panel_crops(fig,dpi=saved_dpi).items(): Image.open('seasonal_network_figure_power272.png').crop(box).save(scratch/f'crop_{letter}.png')
+plt.close(fig)
+print('7 Nov: regions with clustering below annual mean %.2f; 8 May above %.2f'%(np.mean(WC['7 Nov']<0),np.mean(WC['8 May']>0)))
