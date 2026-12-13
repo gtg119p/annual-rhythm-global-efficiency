@@ -34,6 +34,7 @@ rewritten or tidied.
   | `12_lunar_gravity_and_moonlight.py` | lunisolar gravity and moonlight (Table S6) |
   | `13_nonlinear_prediction_models.py` | non-linear prediction models (Table S4) |
   | `14_manuscript_statistics.py` | effect sizes and bootstrap intervals for peak dates; sampling intervals |
+  | `15_seasonal_regional_clustering_within_network_figure2.py` | regional clustering and within-network connectivity across the year, Figure 2 |
   | `not_in_paper_myconnectome.py` | MyConnectome analysis, not reported in the paper |
 
 - `brainlm_finetune/` holds the self-supervised fine-tuning of BrainLM as it was run on the Auburn AI@AU GPU cluster: `finetune_brainlm.py`, `setup_env.sh`, `run_array.sbatch`, `run_all.sh` and `README.txt`. The BrainLM model code and weights (vandijklab/BrainLM, CC BY-NC-ND 4.0) are not redistributed.
