@@ -1,0 +1,7 @@
+item,finding
+Kirby env file (U_Abby/non-imaging_data.xlsx): dates,"157 dated rows; includes 2 dates not in the 156-session release (2010-07-09, 2012-03-15); lacks session 2011-04-14"
+Day length,matches astronomical calculation for Baltimore within 0.06 h (r = 0.9998)
+Sunlight,equals NASA POWER ALLSKY_SFC_SW_DWN on 155/157 dates; 2011-11-03 and 2013-04-03 differ by 0.07-0.20 kWh/m2/day
+Temperature,"equals NASA POWER T2M on 155/157 dates; 2012-04-20 and 2012-04-25 hold 20 and 25 Feb 2012 values (date typo, 14 and 10 C too low)"
+Humidity,equals NASA POWER RH2M on 154/157 dates; 2011-11-03 differs by 9.9 points
+Decision,"use NASA POWER directly (Baltimore 39.29N 76.61W for Kirby; Montreal 45.50N 73.57W for SIMON, the participant's home city), day length computed astronomically"

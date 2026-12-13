@@ -1,0 +1,9 @@
+test,model,features,r,R2,shift_p
+"Kirby, held-out year",ridge,Calendar (sin/cos of date),0.21973277111312134,0.04629731114276059,0.075
+"Kirby, held-out year",ridge,"Environment (day length, temperature, sunlight, cloud; 0-20 wk lags)",0.17722846518686203,0.031369894447368374,0.075
+"Kirby, held-out year",boost,Calendar (sin/cos of date),0.051287487628988826,-0.0862544206246667,0.375
+"Kirby, held-out year",boost,"Environment (day length, temperature, sunlight, cloud; 0-20 wk lags)",0.179656447669594,-0.07540821943859632,0.075
+"Train Kirby, test SIMON",ridge,Calendar (sin/cos of date),0.1821167820833519,,0.13725490196078433
+"Train Kirby, test SIMON",ridge,"Environment (day length, temperature, sunlight, cloud; 0-20 wk lags)",0.17768798458156873,,0.11764705882352941
+"Train Kirby, test SIMON",boost,Calendar (sin/cos of date),0.12567598312237477,,0.19607843137254902
+"Train Kirby, test SIMON",boost,"Environment (day length, temperature, sunlight, cloud; 0-20 wk lags)",-0.16010178981285003,,0.8627450980392157
